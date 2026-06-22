@@ -1,0 +1,142 @@
+"""
+Temperature Converter
+Converts temperatures between Celsius, Fahrenheit, and Kelvin.
+"""
+
+
+def celsius_to_fahrenheit(c):
+    return c * 9 / 5 + 32
+
+
+def celsius_to_kelvin(c):
+    return c + 273.15
+
+
+def fahrenheit_to_celsius(f):
+    return (f - 32) * 5 / 9
+
+
+def fahrenheit_to_kelvin(f):
+    return celsius_to_kelvin(fahrenheit_to_celsius(f))
+
+
+def kelvin_to_celsius(k):
+    return k - 273.15
+
+
+def kelvin_to_fahrenheit(k):
+    return celsius_to_fahrenheit(kelvin_to_celsius(k))
+
+
+def validate_kelvin(k):
+    """Kelvin cannot be negative (absolute zero is 0 K)."""
+    if k < 0:
+        raise ValueError("Kelvin temperature cannot be below absolute zero (0 K).")
+
+
+def convert(value, from_scale, to_scale):
+    from_scale = from_scale.upper()
+    to_scale = to_scale.upper()
+
+    valid_scales = {"C", "F", "K"}
+    if from_scale not in valid_scales or to_scale not in valid_scales:
+        raise ValueError("Scale must be one of: C, F, K")
+
+    if from_scale == "K":
+        validate_kelvin(value)
+
+    if from_scale == to_scale:
+        return value
+
+    conversions = {
+        ("C", "F"): celsius_to_fahrenheit,
+        ("C", "K"): celsius_to_kelvin,
+        ("F", "C"): fahrenheit_to_celsius,
+        ("F", "K"): fahrenheit_to_kelvin,
+        ("K", "C"): kelvin_to_celsius,
+        ("K", "F"): kelvin_to_fahrenheit,
+    }
+
+    result = conversions[(from_scale, to_scale)](value)
+
+    if to_scale == "K":
+        validate_kelvin(result)
+
+    return result
+
+
+SCALE_NAMES = {"C": "Celsius", "F": "Fahrenheit", "K": "Kelvin"}
+SCALE_SYMBOLS = {"C": "°C", "F": "°F", "K": "K"}
+
+
+def print_all_conversions(value, from_scale):
+    from_scale = from_scale.upper()
+    print(f"\n{value}{SCALE_SYMBOLS[from_scale]} ({SCALE_NAMES[from_scale]}) converts to:")
+    for scale in ["C", "F", "K"]:
+        if scale == from_scale:
+            continue
+        result = convert(value, from_scale, scale)
+        print(f"  {result:.2f}{SCALE_SYMBOLS[scale]} ({SCALE_NAMES[scale]})")
+
+
+def get_scale_input(prompt):
+    while True:
+        scale = input(prompt).strip().upper()
+        if scale in ("C", "F", "K"):
+            return scale
+        print("Invalid scale. Please enter C, F, or K.")
+
+
+def get_float_input(prompt):
+    while True:
+        try:
+            return float(input(prompt).strip())
+        except ValueError:
+            print("Invalid number. Please try again.")
+
+
+def main():
+    print("=" * 50)
+    print("       TEMPERATURE CONVERTER")
+    print("=" * 50)
+    print("Scales: C = Celsius, F = Fahrenheit, K = Kelvin")
+
+    while True:
+        print("\nOptions:")
+        print("  1. Convert between two specific scales")
+        print("  2. Convert one value to all scales")
+        print("  3. Quit")
+
+        choice = input("Choose an option (1-3): ").strip()
+
+        if choice == "1":
+            value = get_float_input("Enter the temperature value: ")
+            from_scale = get_scale_input("Convert from (C/F/K): ")
+            to_scale = get_scale_input("Convert to (C/F/K): ")
+            try:
+                result = convert(value, from_scale, to_scale)
+                print(
+                    f"\n{value}{SCALE_SYMBOLS[from_scale]} = "
+                    f"{result:.2f}{SCALE_SYMBOLS[to_scale]}"
+                )
+            except ValueError as e:
+                print(f"Error: {e}")
+
+        elif choice == "2":
+            value = get_float_input("Enter the temperature value: ")
+            from_scale = get_scale_input("That value is in (C/F/K): ")
+            try:
+                print_all_conversions(value, from_scale)
+            except ValueError as e:
+                print(f"Error: {e}")
+
+        elif choice == "3":
+            print("Goodbye!")
+            break
+
+        else:
+            print("Invalid option. Please choose 1, 2, or 3.")
+
+
+if __name__ == "__main__":
+    main()
