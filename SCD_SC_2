@@ -1,0 +1,115 @@
+"""
+Number Guessing Game
+The program picks a random number and the player tries to guess it,
+getting "higher/lower" feedback after each guess.
+"""
+
+import random
+
+
+def get_difficulty():
+    levels = {
+        "1": ("Easy", 1, 50, 10),
+        "2": ("Medium", 1, 100, 7),
+        "3": ("Hard", 1, 500, 10),
+    }
+
+    print("\nSelect a difficulty:")
+    print("  1. Easy   (1-50, 10 attempts)")
+    print("  2. Medium (1-100, 7 attempts)")
+    print("  3. Hard   (1-500, 10 attempts)")
+
+    while True:
+        choice = input("Choice (1-3): ").strip()
+        if choice in levels:
+            return levels[choice]
+        print("Invalid choice. Please enter 1, 2, or 3.")
+
+
+def get_guess(low, high):
+    while True:
+        raw = input(f"Enter your guess ({low}-{high}): ").strip()
+        try:
+            guess = int(raw)
+        except ValueError:
+            print("That's not a valid number. Try again.")
+            continue
+        if guess < low or guess > high:
+            print(f"Please enter a number between {low} and {high}.")
+            continue
+        return guess
+
+
+def play_round(low, high, max_attempts):
+    secret = random.randint(low, high)
+    attempts_used = 0
+    guess_history = []
+
+    print(f"\nI'm thinking of a number between {low} and {high}.")
+    print(f"You have {max_attempts} attempts. Good luck!\n")
+
+    while attempts_used < max_attempts:
+        attempts_used += 1
+        remaining = max_attempts - attempts_used
+        guess = get_guess(low, high)
+        guess_history.append(guess)
+
+        if guess == secret:
+            print(f"\n🎉 Correct! The number was {secret}.")
+            print(f"You got it in {attempts_used} attempt(s).")
+            print(f"Your guesses: {guess_history}")
+            return True
+
+        elif guess < secret:
+            hint = "higher"
+        else:
+            hint = "lower"
+
+        # Give a little extra "warm/cold" feedback based on distance
+        distance = abs(secret - guess)
+        span = high - low
+        if distance <= span * 0.05:
+            closeness = "You're very close!"
+        elif distance <= span * 0.15:
+            closeness = "Getting warmer."
+        else:
+            closeness = "Still far off."
+
+        if remaining > 0:
+            print(f"Go {hint}! {closeness} ({remaining} attempt(s) left)\n")
+        else:
+            print(f"\n❌ Out of attempts! The number was {secret}.")
+            print(f"Your guesses: {guess_history}")
+
+    return False
+
+
+def main():
+    print("=" * 50)
+    print("        NUMBER GUESSING GAME")
+    print("=" * 50)
+
+    wins = 0
+    losses = 0
+
+    while True:
+        name, low, high, max_attempts = get_difficulty()
+        print(f"\n--- {name} mode ---")
+
+        won = play_round(low, high, max_attempts)
+        if won:
+            wins += 1
+        else:
+            losses += 1
+
+        print(f"\nScore so far -> Wins: {wins}  Losses: {losses}")
+
+        again = input("\nPlay again? (y/n): ").strip().lower()
+        if again != "y":
+            print(f"\nThanks for playing! Final score -> Wins: {wins}  Losses: {losses}")
+            print("Goodbye!")
+            break
+
+
+if __name__ == "__main__":
+    main()
