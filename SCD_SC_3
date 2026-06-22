@@ -1,0 +1,243 @@
+"""
+Sudoku Solver
+Solves a 9x9 Sudoku puzzle using backtracking with constraint propagation
+(MRV heuristic: always guess the empty cell with the fewest candidates).
+
+Input grid format: a 9x9 list of lists, or a string of 81 characters,
+using 0 (or '.') for empty cells.
+"""
+
+import copy
+import time
+
+SIZE = 9
+BOX = 3
+EMPTY = 0
+
+
+# ---------------------------------------------------------------------------
+# Parsing / formatting
+# ---------------------------------------------------------------------------
+
+def parse_grid(puzzle):
+    """Accepts a string of 81 chars (0/. = empty) or a 9x9 list of lists."""
+    if isinstance(puzzle, str):
+        cleaned = puzzle.replace("\n", "").replace(" ", "")
+        cleaned = cleaned.replace(".", "0")
+        if len(cleaned) != 81 or not cleaned.isdigit():
+            raise ValueError("String puzzle must contain exactly 81 digits (0 or . for blanks).")
+        return [[int(cleaned[r * 9 + c]) for c in range(9)] for r in range(9)]
+
+    if isinstance(puzzle, list):
+        if len(puzzle) != 9 or any(len(row) != 9 for row in puzzle):
+            raise ValueError("Grid must be 9x9.")
+        return [[int(v) for v in row] for row in puzzle]
+
+    raise TypeError("Puzzle must be a string or a 9x9 list of lists.")
+
+
+def print_grid(grid):
+    for r in range(SIZE):
+        if r % BOX == 0 and r != 0:
+            print("------+-------+------")
+        row_str = ""
+        for c in range(SIZE):
+            if c % BOX == 0 and c != 0:
+                row_str += "| "
+            val = grid[r][c]
+            row_str += (str(val) if val != EMPTY else ".") + " "
+        print(row_str)
+
+
+def grid_to_string(grid):
+    return "".join(str(grid[r][c]) for r in range(SIZE) for c in range(SIZE))
+
+
+# ---------------------------------------------------------------------------
+# Validation
+# ---------------------------------------------------------------------------
+
+def is_valid_puzzle(grid):
+    """Checks the given (non-empty) cells don't already violate Sudoku rules."""
+    for r in range(SIZE):
+        seen = set()
+        for c in range(SIZE):
+            v = grid[r][c]
+            if v != EMPTY:
+                if v in seen:
+                    return False, f"Duplicate value {v} in row {r + 1}"
+                seen.add(v)
+
+    for c in range(SIZE):
+        seen = set()
+        for r in range(SIZE):
+            v = grid[r][c]
+            if v != EMPTY:
+                if v in seen:
+                    return False, f"Duplicate value {v} in column {c + 1}"
+                seen.add(v)
+
+    for br in range(0, SIZE, BOX):
+        for bc in range(0, SIZE, BOX):
+            seen = set()
+            for r in range(br, br + BOX):
+                for c in range(bc, bc + BOX):
+                    v = grid[r][c]
+                    if v != EMPTY:
+                        if v in seen:
+                            return False, f"Duplicate value {v} in box at row {br + 1}, col {bc + 1}"
+                        seen.add(v)
+
+    return True, "OK"
+
+
+# ---------------------------------------------------------------------------
+# Solver (backtracking + MRV heuristic)
+# ---------------------------------------------------------------------------
+
+def get_candidates(grid, row, col):
+    if grid[row][col] != EMPTY:
+        return set()
+
+    used = set(grid[row])  # row
+    used |= {grid[r][col] for r in range(SIZE)}  # column
+
+    br, bc = (row // BOX) * BOX, (col // BOX) * BOX
+    for r in range(br, br + BOX):
+        for c in range(bc, bc + BOX):
+            used.add(grid[r][c])
+
+    return set(range(1, 10)) - used
+
+
+def find_best_empty_cell(grid):
+    """Returns (row, col, candidates) for the empty cell with fewest options
+    (Minimum Remaining Values heuristic), or None if the grid is full.
+    Also returns early if any empty cell has zero candidates (dead end)."""
+    best = None
+    for r in range(SIZE):
+        for c in range(SIZE):
+            if grid[r][c] == EMPTY:
+                candidates = get_candidates(grid, r, c)
+                if not candidates:
+                    return (r, c, candidates)  # dead end, signal immediately
+                if best is None or len(candidates) < len(best[2]):
+                    best = (r, c, candidates)
+                    if len(candidates) == 1:
+                        return best  # can't do better than 1 option
+    return best
+
+
+def solve(grid):
+    """Solves in place. Returns True if solved, False if unsolvable."""
+    cell = find_best_empty_cell(grid)
+
+    if cell is None:
+        return True  # no empty cells left -> solved
+
+    row, col, candidates = cell
+
+    if not candidates:
+        return False  # dead end
+
+    for value in sorted(candidates):
+        grid[row][col] = value
+        if solve(grid):
+            return True
+        grid[row][col] = EMPTY  # backtrack
+
+    return False
+
+
+def solve_puzzle(puzzle, verbose=True):
+    """High-level entry point. Accepts string or list-of-lists input.
+    Returns the solved grid (list of lists), or None if unsolvable."""
+    grid = parse_grid(puzzle)
+
+    valid, message = is_valid_puzzle(grid)
+    if not valid:
+        if verbose:
+            print(f"Invalid puzzle: {message}")
+        return None
+
+    working = copy.deepcopy(grid)
+
+    if verbose:
+        print("Puzzle:")
+        print_grid(working)
+        print()
+
+    start = time.perf_counter()
+    solved = solve(working)
+    elapsed = time.perf_counter() - start
+
+    if not solved:
+        if verbose:
+            print("No solution exists for this puzzle.")
+        return None
+
+    if verbose:
+        print(f"Solved in {elapsed * 1000:.2f} ms:")
+        print_grid(working)
+
+    return working
+
+
+# ---------------------------------------------------------------------------
+# Demo / CLI
+# ---------------------------------------------------------------------------
+
+EXAMPLE_PUZZLE = (
+    "53..7...."
+    "6..195..."
+    ".98....6."
+    "8...6...3"
+    "4..8.3..1"
+    "7...2...6"
+    ".6....28."
+    "...419..5"
+    "....8..79"
+)
+
+HARD_PUZZLE = (
+    "8........"
+    "..36....."
+    ".7..9.2.."
+    ".5...7..."
+    "....457.."
+    "...1...3."
+    "..1....68"
+    "..85...1."
+    ".9....4.."
+)
+
+
+def main():
+    print("=" * 50)
+    print("           SUDOKU SOLVER")
+    print("=" * 50)
+    print("\nEnter your puzzle in one of these formats:")
+    print("  - 81 characters in a row, using 0 or . for blanks")
+    print("  - Type 'demo' to solve an example puzzle")
+    print("  - Type 'hard' to solve a near-worst-case puzzle\n")
+
+    user_input = input("Puzzle: ").strip()
+
+    if user_input.lower() == "demo":
+        puzzle = EXAMPLE_PUZZLE
+    elif user_input.lower() == "hard":
+        puzzle = HARD_PUZZLE
+    else:
+        puzzle = user_input
+
+    try:
+        result = solve_puzzle(puzzle)
+        if result is not None:
+            print("\nSolution string:", grid_to_string(result))
+    except (ValueError, TypeError) as e:
+        print(f"Error: {e}")
+
+
+if __name__ == "__main__":
+    main()
+    
