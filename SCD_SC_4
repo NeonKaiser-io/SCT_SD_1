@@ -1,0 +1,48 @@
+import requests
+from bs4 import BeautifulSoup
+import pandas as pd
+
+# URL of the product listing page
+url = "https://example.com/products"
+
+# Send HTTP request
+headers = {
+    "User-Agent": "Mozilla/5.0"
+}
+response = requests.get(url, headers=headers)
+
+# Parse HTML
+soup = BeautifulSoup(response.text, "html.parser")
+
+# Lists to store data
+product_names = []
+prices = []
+ratings = []
+
+# Find all product containers
+products = soup.find_all("div", class_="product")
+
+for product in products:
+    # Extract product name
+    name = product.find("h2", class_="product-name")
+    product_names.append(name.text.strip() if name else "N/A")
+
+    # Extract price
+    price = product.find("span", class_="price")
+    prices.append(price.text.strip() if price else "N/A")
+
+    # Extract rating
+    rating = product.find("span", class_="rating")
+    ratings.append(rating.text.strip() if rating else "N/A")
+
+# Create DataFrame
+df = pd.DataFrame({
+    "Product Name": product_names,
+    "Price": prices,
+    "Rating": ratings
+})
+
+# Save to CSV
+df.to_csv("products.csv", index=False)
+
+print("Data saved successfully to products.csv")
